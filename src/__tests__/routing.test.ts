@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildElementsMap } from '../engine/geometry';
+import { computeQuickFlowPlacement } from '../engine/layout';
 import { computeConnectorPath } from '../engine/routing';
 import { ConnectorElement, ShapeElement } from '../types/diagram';
 
@@ -100,5 +101,15 @@ describe('connector routing', () => {
     expect(res.points.length).toBeGreaterThan(10);
     expect(res.points[0]).toEqual({ x: 160, y: 40 });
     expect(res.points[res.points.length - 1]).toEqual({ x: 300, y: 160 });
+  });
+
+  it('spawns blank non-prepopulated nodes from quick-flow arrows by default', () => {
+    const source = makeBox('src', 100, 100);
+    const { node, connector } = computeQuickFlowPlacement(source, 'right', [source]);
+    expect(node.label).toBe('');
+    expect(node.sublabel).toBeUndefined();
+    expect(node.badge).toBeUndefined();
+    expect(connector.startBinding).toEqual({ elementId: 'src', port: 'right' });
+    expect(connector.endBinding).toEqual({ elementId: node.id, port: 'left' });
   });
 });

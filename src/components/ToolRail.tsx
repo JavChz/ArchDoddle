@@ -8,18 +8,23 @@ import {
   Eraser,
   Hand,
   Layers,
+  LayoutGrid,
   MousePointer2,
   SquareDashed,
   StickyNote,
   Type,
   User,
 } from 'lucide-react';
-import { ToolType } from '../types/diagram';
+import { getModeDefinition } from '../modes/modes';
+import { DiagramMode, ShapeKind, ToolType } from '../types/diagram';
 
 interface ToolRailProps {
   activeTool: ToolType;
+  mode: DiagramMode;
   isDark: boolean;
+  boxLibraryOpen: boolean;
   onSelectTool: (tool: ToolType) => void;
+  onToggleBoxLibrary: () => void;
 }
 
 interface ToolItem {
@@ -37,7 +42,7 @@ const TOOLS: ToolItem[] = [
   { id: 'eraser', label: 'Quick Delete / Sweep', shortcut: 'X', icon: Eraser, group: 'nav' },
   {
     id: 'service',
-    label: 'Service / Component',
+    label: 'Block / Concept',
     shortcut: 'S',
     icon: Box,
     group: 'arch',
@@ -45,7 +50,7 @@ const TOOLS: ToolItem[] = [
   },
   {
     id: 'database',
-    label: 'Database Cylinder',
+    label: 'Store / Repository',
     shortcut: 'D',
     icon: Database,
     group: 'arch',
@@ -53,7 +58,7 @@ const TOOLS: ToolItem[] = [
   },
   {
     id: 'queue',
-    label: 'Message Queue / Bus',
+    label: 'Flow / Pipeline',
     shortcut: 'Q',
     icon: Layers,
     group: 'arch',
@@ -61,7 +66,7 @@ const TOOLS: ToolItem[] = [
   },
   {
     id: 'cloud',
-    label: 'External / Cloud',
+    label: 'External / Context',
     shortcut: 'C',
     icon: Cloud,
     group: 'arch',
@@ -69,7 +74,7 @@ const TOOLS: ToolItem[] = [
   },
   {
     id: 'actor',
-    label: 'User / Actor',
+    label: 'Person / Stakeholder',
     shortcut: 'U',
     icon: User,
     group: 'arch',
@@ -77,7 +82,7 @@ const TOOLS: ToolItem[] = [
   },
   {
     id: 'decision',
-    label: 'Decision / Gateway',
+    label: 'Decision / Gate',
     shortcut: 'G',
     icon: Diamond,
     group: 'arch',
@@ -85,17 +90,17 @@ const TOOLS: ToolItem[] = [
   },
   {
     id: 'zone',
-    label: 'VPC / Boundary Zone',
+    label: 'Area / Zone / Room',
     shortcut: 'Z',
     icon: SquareDashed,
     group: 'arch',
     canQuickDrop: true,
   },
   { id: 'connector', label: 'Smart Connector', shortcut: 'A', icon: ArrowUpRight, group: 'annot' },
-  { id: 'text', label: 'Text Heading', shortcut: 'T', icon: Type, group: 'annot', canQuickDrop: true },
+  { id: 'text', label: 'Heading / Text', shortcut: 'T', icon: Type, group: 'annot', canQuickDrop: true },
   {
     id: 'note',
-    label: 'Hideable Consultant Note',
+    label: 'Hideable Note',
     shortcut: 'N',
     icon: StickyNote,
     group: 'annot',
@@ -103,10 +108,35 @@ const TOOLS: ToolItem[] = [
   },
 ];
 
-export const ToolRail: React.FC<ToolRailProps> = ({ activeTool, isDark, onSelectTool }) => {
+export const ToolRail: React.FC<ToolRailProps> = ({
+  activeTool,
+  mode,
+  isDark,
+  boxLibraryOpen,
+  onSelectTool,
+  onToggleBoxLibrary,
+}) => {
+  const modeDef = getModeDefinition(mode);
   const railCls = isDark
     ? 'bg-slate-900/95 border-slate-800 text-slate-300'
     : 'bg-white/95 border-slate-200 text-slate-700';
+
+  const getToolTitle = (item: ToolItem): string => {
+    const shapeTools: ReadonlySet<string> = new Set([
+      'service',
+      'database',
+      'queue',
+      'cloud',
+      'actor',
+      'decision',
+      'zone',
+      'text',
+    ]);
+    const label = shapeTools.has(item.id)
+      ? modeDef.tools[item.id as ShapeKind].label
+      : item.label;
+    return `${label} (${item.shortcut})${item.canQuickDrop ? ' · Hold Shift+key to drop immediately' : ''}`;
+  };
 
   const renderGroup = (group: ToolItem['group']) =>
     TOOLS.filter((t) => t.group === group).map((item) => {
@@ -117,14 +147,15 @@ export const ToolRail: React.FC<ToolRailProps> = ({ activeTool, isDark, onSelect
         ? 'bg-rose-500 text-white shadow-sm'
         : 'bg-sky-600 text-white shadow-sm';
       const idleStyle = isDark ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-slate-100 text-slate-700';
+      const tooltip = getToolTitle(item);
 
       return (
         <button
           key={item.id}
           type="button"
           onClick={() => onSelectTool(item.id)}
-          title={`${item.label} (${item.shortcut})${item.canQuickDrop ? ' · Hold Shift+key to drop immediately' : ''}`}
-          aria-label={item.label}
+          title={tooltip}
+          aria-label={tooltip}
           className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition cursor-pointer ${
             isActive ? activeStyle : idleStyle
           }`}
@@ -147,6 +178,25 @@ export const ToolRail: React.FC<ToolRailProps> = ({ activeTool, isDark, onSelect
       <div className="flex flex-col items-center gap-1">{renderGroup('arch')}</div>
       <div className={`w-7 h-px my-1 ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
       <div className="flex flex-col items-center gap-1">{renderGroup('annot')}</div>
+      <div className={`w-7 h-px my-1 ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`} />
+      <button
+        type="button"
+        onClick={onToggleBoxLibrary}
+        title="Custom Box Library — Sales, Physical, Decisions, Software (L)"
+        aria-label="Custom Box Library"
+        className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition cursor-pointer ${
+          boxLibraryOpen
+            ? 'bg-sky-600 text-white shadow-sm'
+            : isDark
+              ? 'hover:bg-slate-800 text-slate-300'
+              : 'hover:bg-slate-100 text-slate-700'
+        }`}
+      >
+        <LayoutGrid className="w-4 h-4" />
+        <span className="absolute bottom-0.5 right-1 text-[8px] font-mono opacity-60 pointer-events-none">
+          L
+        </span>
+      </button>
     </aside>
   );
 };

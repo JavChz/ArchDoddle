@@ -7,12 +7,15 @@ import {
   snapValue,
 } from '../engine/geometry';
 import { alignElements, computeQuickFlowPlacement, distributeElements } from '../engine/layout';
+import { getModeDefinition } from '../modes/modes';
 import { buildDocumentFromTemplate } from '../templates/starters';
 import {
   AlignKind,
   CardinalSide,
   ConnectorElement,
+  CustomBoxPreset,
   DiagramElement,
+  DiagramMode,
   DistributeAxis,
   GridStyle,
   NodeKind,
@@ -308,8 +311,8 @@ export function useDiagramStore() {
           y,
           width: w,
           height: h,
-          title: 'Consultant Note',
-          body: 'Double-click to add decision rationale, SLA, or risk.',
+          title: 'Note',
+          body: 'Double-click to add decision rationale, context, or risk.',
           collapsed: false,
           attachedToId: null,
           color: 'note',
@@ -318,6 +321,7 @@ export function useDiagramStore() {
         };
         newEl = note;
       } else {
+        const modeTools = getModeDefinition(docRef.current.mode).tools;
         const shape: ShapeElement = {
           id,
           type: kind,
@@ -325,9 +329,7 @@ export function useDiagramStore() {
           y,
           width: w,
           height: h,
-          label: dims.label,
-          sublabel: dims.sublabel,
-          badge: dims.badge,
+          label: modeTools[kind].defaultLabel,
           color: defaultColorForKind(kind),
           borderStyle: kind === 'cloud' || kind === 'zone' ? 'dashed' : 'solid',
           zIndex: kind === 'zone' ? 0 : maxZ + 1,
@@ -396,7 +398,6 @@ export function useDiagramStore() {
           return {
             ...el,
             type: nextKind,
-            badge: nextKind === 'service' ? (el.badge ?? 'SVC') : undefined,
           };
         }),
       );
@@ -410,12 +411,15 @@ export function useDiagramStore() {
       const source = docRef.current.elements.find((el) => el.id === selectedIdsRef.current[0]);
       if (!source || !isShapeElement(source) || source.type === 'zone') return;
 
+      const modeDef = getModeDefinition(docRef.current.mode);
       const { node, connector } = computeQuickFlowPlacement(
         source,
         direction,
         docRef.current.elements,
         nextKind,
         docRef.current.settings.snapToGrid ? docRef.current.settings.gridSize : 1,
+        false,
+        modeDef.defaultRouteStyle,
       );
 
       commitElements((prev) => [...prev, node, connector]);
@@ -454,7 +458,7 @@ export function useDiagramStore() {
       y,
       width: 230,
       height: 112,
-      title: attachedToId ? 'Component Note' : 'Consultant Note',
+      title: attachedToId ? 'Attached Note' : 'Note',
       body: 'Add rationale, assumption, or risk...',
       collapsed: false,
       attachedToId,
@@ -501,6 +505,55 @@ export function useDiagramStore() {
       createNode(kind, { x, y }, undefined, true);
     },
     [createNode],
+  );
+
+  const createNodeFromPreset = useCallback(
+    (preset: CustomBoxPreset, worldPos?: Point): ShapeElement => {
+      const vp = viewportRef.current;
+      const cs = canvasSizeRef.current;
+      const maxZ = docRef.current.elements.reduce((m, el) => Math.max(m, el.zIndex), 0);
+      const gridSize = docRef.current.settings.snapToGrid ? docRef.current.settings.gridSize : 1;
+
+      let rawX: number;
+      let rawY: number;
+      if (worldPos) {
+        rawX = worldPos.x - preset.width / 2;
+        rawY = worldPos.y - preset.height / 2;
+      } else {
+        const sel = docRef.current.elements.filter((el) => selectedIdsRef.current.includes(el.id));
+        if (sel.length === 1 && isBoundedElement(sel[0])) {
+          const b = getElementBounds(sel[0]);
+          rawX = b.x + b.width + 60;
+          rawY = b.y;
+        } else {
+          rawX = (cs.width / 2 - vp.x) / vp.zoom - preset.width / 2;
+          rawY = (cs.height / 2 - vp.y) / vp.zoom - preset.height / 2;
+        }
+      }
+
+      const id = crypto.randomUUID();
+      const shape: ShapeElement = {
+        id,
+        type: preset.shapeKind,
+        x: snapValue(rawX, gridSize),
+        y: snapValue(rawY, gridSize),
+        width: preset.width,
+        height: preset.height,
+        label: preset.defaultLabel,
+        sublabel: preset.defaultSublabel,
+        badge: preset.defaultBadge,
+        color: preset.color,
+        borderStyle: preset.borderStyle,
+        zIndex: preset.shapeKind === 'zone' ? 0 : maxZ + 1,
+      };
+
+      commitElements((prev) => [...prev, shape]);
+      setSelectedIds([id]);
+      setTool('select');
+      setEditingId(id);
+      return shape;
+    },
+    [commitElements],
   );
 
   const toggleNotesVisibility = useCallback(() => {
@@ -553,6 +606,23 @@ export function useDiagramStore() {
       return nextDoc;
     });
   }, [scheduleAutoSave]);
+
+  const setMode = useCallback(
+    (mode: DiagramMode) => {
+      savePrefs({ lastMode: mode });
+      setDoc((prev) => {
+        const nextDoc: ProjectDocument = {
+          ...prev,
+          mode,
+          updatedAt: new Date().toISOString(),
+        };
+        if (hasModifiedRef.current) scheduleAutoSave(nextDoc);
+        return nextDoc;
+      });
+      pushToast(`Switched mode to ${getModeDefinition(mode).label}`, 'info');
+    },
+    [pushToast, scheduleAutoSave],
+  );
 
   const setTheme = useCallback(
     (themeId: ThemeId) => {
@@ -858,12 +928,18 @@ export function useDiagramStore() {
     [fitElementsInView, syncHistoryMeta],
   );
 
-  const newProject = useCallback(() => {
-    flushPendingSave();
-    const blank = createBlankProject(docRef.current.themeId);
-    resetWorkspaceForDoc(blank, false);
-    pushToast('Started new blank architecture', 'info');
-  }, [flushPendingSave, pushToast, resetWorkspaceForDoc]);
+  const newProject = useCallback(
+    (mode?: DiagramMode) => {
+      flushPendingSave();
+      if (mode) {
+        savePrefs({ lastMode: mode });
+      }
+      const blank = createBlankProject(mode, docRef.current.themeId);
+      resetWorkspaceForDoc(blank, false);
+      pushToast(`Started new ${getModeDefinition(blank.mode).label} project`, 'info');
+    },
+    [flushPendingSave, pushToast, resetWorkspaceForDoc],
+  );
 
   const openProject = useCallback(
     (id: string) => {
@@ -893,7 +969,7 @@ export function useDiagramStore() {
 
   const renameActiveProject = useCallback(
     (name: string) => {
-      const clean = name.trim() || 'Untitled Architecture';
+      const clean = name.trim() || 'Untitled Diagram';
       setDoc((prev) => {
         const nextDoc = { ...prev, name: clean, updatedAt: new Date().toISOString() };
         persistDocumentNow(nextDoc);
@@ -1024,6 +1100,7 @@ export function useDiagramStore() {
     deleteIds,
     deleteSelected,
     createNode,
+    createNodeFromPreset,
     addConnector,
     updateElements,
     convertSelectedShapeType,
@@ -1033,6 +1110,7 @@ export function useDiagramStore() {
     toggleNotesVisibility,
     toggleNoteCollapsed,
     toggleSlideFrame,
+    setMode,
     setTheme,
     setGridStyle,
     toggleSnap,

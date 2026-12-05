@@ -184,17 +184,19 @@ export async function generatePptxBlob(
           dashType: mapDashType(z.borderStyle),
         },
       });
-      slide.addText(z.label || 'Zone', {
-        x: zx + 0.12,
-        y: zy + 0.06,
-        w: Math.max(0.6, zw - 0.24),
-        h: 0.26,
-        fontSize: Math.max(8, Math.round(10 * fontScale)),
-        bold: true,
-        color: stripHash(token.text),
-        fontFace: 'Segoe UI',
-        margin: 0,
-      });
+      if (z.label.trim()) {
+        slide.addText(z.label, {
+          x: zx + 0.12,
+          y: zy + 0.06,
+          w: Math.max(0.6, zw - 0.24),
+          h: 0.26,
+          fontSize: Math.max(8, Math.round(10 * fontScale)),
+          bold: true,
+          color: stripHash(token.text),
+          fontFace: 'Segoe UI',
+          margin: 0,
+        });
+      }
     }
 
     // 2. Connectors (drawn as native PPTX line segments)

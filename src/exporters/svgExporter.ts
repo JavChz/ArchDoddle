@@ -159,10 +159,12 @@ function orthogonalRoundedSvgPath(pts: Point[]): string {
 
 function renderZoneSvg(el: ShapeElement, palette: ThemePalette): string {
   const token = palette.tokens[el.color];
-  const labelText = el.label || 'Zone';
+  const labelText = el.label.trim();
+  const baseRect = `<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="10" fill="${palette.zoneFill}" fill-opacity="0.55" stroke="${token.stroke}" stroke-width="1.6"${dashAttr(el.borderStyle)}/>`;
+  if (!labelText) return baseRect;
   const pillW = Math.min(el.width - 20, Math.max(60, labelText.length * 7.2 + 22));
   return [
-    `<rect x="${el.x}" y="${el.y}" width="${el.width}" height="${el.height}" rx="10" fill="${palette.zoneFill}" fill-opacity="0.55" stroke="${token.stroke}" stroke-width="1.6"${dashAttr(el.borderStyle)}/>`,
+    baseRect,
     `<rect x="${el.x + 12}" y="${el.y + 8}" width="${pillW}" height="24" rx="6" fill="${palette.zoneHeaderBg}" stroke="${token.stroke}" stroke-width="1"/>`,
     `<text x="${el.x + 22}" y="${el.y + 20}" dominant-baseline="central" font-size="12" font-weight="600" fill="${token.text}">${escapeXml(labelText)}</text>`,
   ].join('');

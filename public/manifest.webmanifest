@@ -1,7 +1,7 @@
 {
-  "name": "ArchDoddle — Architecture Diagramming Studio",
+  "name": "ArchDoddle — Conceptual & Architecture Diagramming Studio",
   "short_name": "ArchDoddle",
-  "description": "Fast, local-first software architecture diagramming studio for consultants.",
+  "description": "Fast, local-first diagramming studio for conceptual, business, decision, physical architecture, and technical workflows.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

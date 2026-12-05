@@ -11,12 +11,13 @@ const KEYBOARD_GROUPS = [
   {
     title: 'Keyboard-Only Creation & Flow',
     items: [
-      ['Shift + S / D / Q / C / U / G / Z / T / N', 'Drop component at focal point immediately'],
-      ['Ctrl + Arrow (Right/Down/Left/Up)', 'Spawn & connect next node + start typing label'],
-      ['M', 'Attach hideable Consultant Note to selected node'],
-      ['P  or  Alt + N', 'Hide / Show all Consultant Notes'],
-      ['Alt + 1..6', 'Convert selected shape (Service/DB/Queue/Cloud/Actor/Decision)'],
-      ['Enter / F2', 'Edit label of selected node, connector, or note'],
+      ['Shift + S / D / Q / C / U / G / Z / T / N', 'Drop shape or note at focal point immediately'],
+      ['Ctrl + Arrow (Right/Down/Left/Up)', 'Spawn blank connected box + start typing label'],
+      ['L', 'Open / close Custom Box Library (Concepts, Pipelines, CS Engineer, Spatial)'],
+      ['M', 'Attach hideable Note to selected element'],
+      ['P  or  Alt + N', 'Hide / Show all Notes'],
+      ['Alt + 1..6', 'Convert selected shape (Block/Store/Flow/Context/Person/Decision)'],
+      ['Enter / F2', 'Edit label of selected box, connector, or note'],
     ],
   },
   {

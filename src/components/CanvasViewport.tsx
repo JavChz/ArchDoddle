@@ -21,6 +21,7 @@ import {
 } from '../engine/hitTest';
 import { renderScene } from '../engine/renderer';
 import { computeConnectorPath } from '../engine/routing';
+import { getModeDefinition } from '../modes/modes';
 import { PALETTES } from '../themes/palettes';
 import {
   Bounds,
@@ -76,6 +77,7 @@ interface CanvasViewportProps {
   onDuplicateSelected: () => void;
   onOpenContextMenu: (menu: ContextMenuState) => void;
   onImportJsonFile: (rawJson: string) => void;
+  onDropPreset?: (presetId: string, worldPt: Point) => void;
 }
 
 type DragSession =
@@ -176,6 +178,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
   onDuplicateSelected,
   onOpenContextMenu,
   onImportJsonFile,
+  onDropPreset,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -282,7 +285,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
         }
       } else {
         if (editText !== target.label) {
-          onUpdateElement(target.id, { label: editText.trim() || target.label });
+          onUpdateElement(target.id, { label: editText.trim() });
         }
       }
     }
@@ -979,9 +982,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           y: gy,
           width: dims.width,
           height: dims.height,
-          label: dims.label,
-          sublabel: dims.sublabel,
-          badge: dims.badge,
+          label: '',
           color: 'primary',
           borderStyle: 'solid',
           zIndex: maxZ + 1,
@@ -993,7 +994,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
           endPoint: { x: gx + dims.width / 2, y: gy + dims.height / 2 },
           startBinding: { elementId: session.sourceId, port: session.sourceSide ?? 'auto' },
           endBinding: { elementId: targetId, port: 'auto' },
-          routeStyle: 'orthogonal',
+          routeStyle: getModeDefinition(doc.mode).defaultRouteStyle,
           startArrow: 'none',
           endArrow: 'arrow',
           color: 'neutral',
@@ -1014,7 +1015,7 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
             ? { elementId: session.sourceId, port: session.sourceSide ?? 'auto' }
             : null,
           endBinding: snap ? { elementId: snap.elementId, port: snap.side } : null,
-          routeStyle: 'orthogonal',
+          routeStyle: getModeDefinition(doc.mode).defaultRouteStyle,
           startArrow: 'none',
           endArrow: 'arrow',
           color: 'neutral',
@@ -1075,6 +1076,13 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
 
   const handleDropFile = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    const presetId = e.dataTransfer.getData('application/x-archdoddle-preset');
+    if (presetId && onDropPreset) {
+      const screenPt = getLocalPoint(e.clientX, e.clientY);
+      const worldPt = screenToWorld(screenPt, viewport);
+      onDropPreset(presetId, worldPt);
+      return;
+    }
     const file = e.dataTransfer.files?.[0];
     if (!file) return;
     if (file.name.endsWith('.json') || file.type.includes('json')) {
@@ -1117,13 +1125,37 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       };
     }
 
+    if (target.type === 'zone') {
+      return {
+        kind: 'shape' as const,
+        left: Math.max(8, Math.min(canvasSize.width - 220 - 8, tl.x + 6)),
+        top: Math.max(8, Math.min(canvasSize.height - 44, tl.y + 6)),
+        width: Math.max(180, Math.min(w - 12, 280)),
+        height: 36,
+        isZone: true,
+      };
+    }
+
+    const textCenterY =
+      target.type === 'database'
+        ? b.y + b.height * 0.54
+        : target.type === 'actor'
+          ? b.y + (b.height + 28) / 2
+          : b.y + b.height / 2;
+    const center = worldToScreen(
+      { x: b.x + b.width / 2, y: textCenterY },
+      viewport,
+    );
+    const editorW = Math.min(Math.max(156, b.width * viewport.zoom - 16), 360);
+    const editorH = target.type === 'text' ? 54 : Math.max(44, Math.min(88, b.height * viewport.zoom * 0.45));
+
     return {
       kind: 'shape' as const,
-      left: Math.max(8, Math.min(canvasSize.width - w - 8, tl.x)),
-      top: Math.max(8, Math.min(canvasSize.height - h - 8, tl.y)),
-      width: w,
-      height: h,
-      isZone: target.type === 'zone',
+      left: Math.max(8, Math.min(canvasSize.width - editorW - 8, center.x - editorW / 2)),
+      top: Math.max(8, Math.min(canvasSize.height - editorH - 8, center.y - editorH / 2)),
+      width: editorW,
+      height: editorH,
+      isZone: false,
     };
   }, [canvasSize.height, canvasSize.width, doc.elements, editingId, viewport]);
 
@@ -1158,10 +1190,11 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
               : 'bg-white/80 border-slate-200/90 text-slate-600'
           }`}
         >
-          Double-click anywhere to drop a <span className="font-semibold">Service</span> · Press{' '}
+          Double-click anywhere to drop a <span className="font-semibold">Block</span> · Press{' '}
+          <kbd className="font-mono px-1 rounded bg-slate-500/15">L</kbd> for Custom Box Library ·{' '}
           <kbd className="font-mono px-1 rounded bg-slate-500/15">Shift+S/D/Q/N</kbd> for
           keyboard-only · <kbd className="font-mono px-1 rounded bg-slate-500/15">Ctrl+O</kbd> for
-          saved projects & templates
+          projects & templates
         </div>
       )}
 
@@ -1260,43 +1293,46 @@ export const CanvasViewport: React.FC<CanvasViewportProps> = ({
       )}
 
       {inlineEditorBox && inlineEditorBox.kind !== 'note' && (
-        <textarea
-          ref={shapeTextareaRef}
-          value={editText}
-          onChange={(e) => setEditText(e.target.value)}
-          onBlur={commitInlineEdit}
+        <div
           onPointerDown={(e) => e.stopPropagation()}
-          onKeyDown={(e) => {
-            e.stopPropagation();
-            e.nativeEvent.stopPropagation();
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              commitInlineEdit();
-            } else if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              commitInlineEdit();
-            }
-          }}
           style={{
             left: inlineEditorBox.left,
             top: inlineEditorBox.top,
             width: inlineEditorBox.width,
-            height:
-              inlineEditorBox.kind === 'shape' && inlineEditorBox.isZone
-                ? 34
-                : inlineEditorBox.height,
+            height: inlineEditorBox.height,
           }}
-          className={`absolute z-30 rounded-lg border-2 border-sky-500 shadow-xl px-2 py-1.5 text-xs font-semibold outline-none resize-none ${
-            inlineEditorBox.kind === 'connector' ||
-            (inlineEditorBox.kind === 'shape' && !inlineEditorBox.isZone)
-              ? 'text-center'
-              : 'text-left'
-          } ${
+          className={`absolute z-30 flex items-center justify-center rounded-lg border-2 border-sky-500 shadow-xl px-2 py-1 ${
             palette.isDark
-              ? 'bg-slate-900 text-slate-100'
-              : 'bg-white text-slate-900'
+              ? 'bg-slate-900/95 text-slate-100'
+              : 'bg-white/95 text-slate-900'
           }`}
-        />
+        >
+          <textarea
+            ref={shapeTextareaRef}
+            rows={Math.max(1, Math.min(3, editText.split('\n').length))}
+            value={editText}
+            placeholder="Type label…"
+            onChange={(e) => setEditText(e.target.value)}
+            onBlur={commitInlineEdit}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              e.nativeEvent.stopPropagation();
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                commitInlineEdit();
+              } else if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                commitInlineEdit();
+              }
+            }}
+            className={`w-full bg-transparent text-[13px] leading-[1.35] font-semibold outline-none resize-none ${
+              inlineEditorBox.kind === 'connector' ||
+              (inlineEditorBox.kind === 'shape' && !inlineEditorBox.isZone)
+                ? 'text-center'
+                : 'text-left'
+            }`}
+          />
+        </div>
       )}
     </div>
   );

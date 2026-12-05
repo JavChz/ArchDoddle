@@ -62,7 +62,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
     zoneHeaderBg: '#E2E8F0',
     tokens: {
       primary: {
-        label: 'Primary',
+        label: 'Core / Focus',
         fill: '#FFFFFF',
         stroke: '#0284C7',
         headerBg: '#0284C7',
@@ -72,7 +72,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#0369A1',
       },
       compute: {
-        label: 'Compute',
+        label: 'Process / Action',
         fill: '#FFFFFF',
         stroke: '#4F46E5',
         headerBg: '#4F46E5',
@@ -82,7 +82,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#3730A3',
       },
       data: {
-        label: 'Data',
+        label: 'Resource / Store',
         fill: '#F0FDFA',
         stroke: '#0D9488',
         headerBg: '#0D9488',
@@ -92,7 +92,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#0F766E',
       },
       external: {
-        label: 'External',
+        label: 'External / Context',
         fill: '#F8FAFC',
         stroke: '#64748B',
         headerBg: '#475569',
@@ -102,7 +102,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#334155',
       },
       success: {
-        label: 'Verified',
+        label: 'Approved / Target',
         fill: '#F0FDF4',
         stroke: '#16A34A',
         headerBg: '#16A34A',
@@ -112,7 +112,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#15803D',
       },
       warning: {
-        label: 'Risk / Bottleneck',
+        label: 'Risk / Priority',
         fill: '#FFF7ED',
         stroke: '#EA580C',
         headerBg: '#EA580C',
@@ -132,7 +132,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#334155',
       },
       note: {
-        label: 'Consultant Note',
+        label: 'Note',
         fill: '#FEF9C3',
         stroke: '#CA8A04',
         headerBg: '#EAB308',
@@ -162,7 +162,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
     zoneHeaderBg: '#1D3557',
     tokens: {
       primary: {
-        label: 'Primary',
+        label: 'Core / Focus',
         fill: '#13284A',
         stroke: '#38BDF8',
         headerBg: '#0284C7',
@@ -172,7 +172,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#7DD3FC',
       },
       compute: {
-        label: 'Compute',
+        label: 'Process / Action',
         fill: '#1A234E',
         stroke: '#818CF8',
         headerBg: '#4F46E5',
@@ -182,7 +182,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#A5B4FC',
       },
       data: {
-        label: 'Data',
+        label: 'Resource / Store',
         fill: '#0E313B',
         stroke: '#2DD4BF',
         headerBg: '#0D9488',
@@ -192,7 +192,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#5EEAD4',
       },
       external: {
-        label: 'External',
+        label: 'External / Context',
         fill: '#17253B',
         stroke: '#94A3B8',
         headerBg: '#475569',
@@ -202,7 +202,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#E2E8F0',
       },
       success: {
-        label: 'Verified',
+        label: 'Approved / Target',
         fill: '#103329',
         stroke: '#4ADE80',
         headerBg: '#16A34A',
@@ -212,7 +212,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#86EFAC',
       },
       warning: {
-        label: 'Risk / Bottleneck',
+        label: 'Risk / Priority',
         fill: '#381F1A',
         stroke: '#FB923C',
         headerBg: '#EA580C',
@@ -232,7 +232,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#CBD5E1',
       },
       note: {
-        label: 'Consultant Note',
+        label: 'Note',
         fill: '#2E2712',
         stroke: '#FACC15',
         headerBg: '#CA8A04',
@@ -262,7 +262,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
     zoneHeaderBg: '#E7E0D5',
     tokens: {
       primary: {
-        label: 'Primary',
+        label: 'Core / Focus',
         fill: '#FFFFFF',
         stroke: '#0F766E',
         headerBg: '#0F766E',
@@ -272,7 +272,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#115E59',
       },
       compute: {
-        label: 'Compute',
+        label: 'Process / Action',
         fill: '#FFFFFF',
         stroke: '#1D4ED8',
         headerBg: '#1D4ED8',
@@ -282,7 +282,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#1E40AF',
       },
       data: {
-        label: 'Data',
+        label: 'Resource / Store',
         fill: '#F5F3FF',
         stroke: '#6D28D9',
         headerBg: '#6D28D9',
@@ -292,7 +292,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#5B21B6',
       },
       external: {
-        label: 'External',
+        label: 'External / Context',
         fill: '#F5F5F4',
         stroke: '#78716C',
         headerBg: '#57534E',
@@ -302,7 +302,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#44403C',
       },
       success: {
-        label: 'Verified',
+        label: 'Approved / Target',
         fill: '#F0FDF4',
         stroke: '#15803D',
         headerBg: '#15803D',
@@ -312,7 +312,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#16653D',
       },
       warning: {
-        label: 'Risk / Bottleneck',
+        label: 'Risk / Priority',
         fill: '#FFF1F2',
         stroke: '#BE123C',
         headerBg: '#BE123C',
@@ -332,7 +332,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#44403C',
       },
       note: {
-        label: 'Consultant Note',
+        label: 'Note',
         fill: '#FEF3C7',
         stroke: '#B45309',
         headerBg: '#D97706',
@@ -362,7 +362,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
     zoneHeaderBg: '#1F2937',
     tokens: {
       primary: {
-        label: 'Primary',
+        label: 'Core / Focus',
         fill: '#111827',
         stroke: '#22D3EE',
         headerBg: '#0891B2',
@@ -372,7 +372,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#67E8F9',
       },
       compute: {
-        label: 'Compute',
+        label: 'Process / Action',
         fill: '#13182B',
         stroke: '#A78BFA',
         headerBg: '#7C3AED',
@@ -382,7 +382,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#DDD6FE',
       },
       data: {
-        label: 'Data',
+        label: 'Resource / Store',
         fill: '#0F2422',
         stroke: '#34D399',
         headerBg: '#059669',
@@ -392,7 +392,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#6EE7B7',
       },
       external: {
-        label: 'External',
+        label: 'External / Context',
         fill: '#18181B',
         stroke: '#71717A',
         headerBg: '#3F3F46',
@@ -402,7 +402,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#D4D4D8',
       },
       success: {
-        label: 'Verified',
+        label: 'Approved / Target',
         fill: '#0D2618',
         stroke: '#4ADE80',
         headerBg: '#16A34A',
@@ -412,7 +412,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#86EFAC',
       },
       warning: {
-        label: 'Risk / Bottleneck',
+        label: 'Risk / Priority',
         fill: '#2B1519',
         stroke: '#FB7185',
         headerBg: '#E11D48',
@@ -432,7 +432,7 @@ export const PALETTES: Record<ThemeId, ThemePalette> = {
         badgeText: '#CBD5E1',
       },
       note: {
-        label: 'Consultant Note',
+        label: 'Note',
         fill: '#27200F',
         stroke: '#FBBF24',
         headerBg: '#D97706',

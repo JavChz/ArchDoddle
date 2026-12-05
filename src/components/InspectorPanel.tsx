@@ -10,11 +10,13 @@ import {
   AlignVerticalSpaceAround,
   ArrowDownToLine,
   ArrowUpToLine,
+  BookmarkPlus,
   Eye,
   EyeOff,
   StickyNote,
   Trash2,
 } from 'lucide-react';
+import { getModeDefinition } from '../modes/modes';
 import { PALETTES, SEMANTIC_COLOR_ORDER, THEME_LIST } from '../themes/palettes';
 import {
   AlignKind,
@@ -22,20 +24,24 @@ import {
   BorderStyle,
   ConnectorRouteStyle,
   DiagramElement,
+  DiagramMode,
   DistributeAxis,
   GridStyle,
   NoteElement,
   ProjectSettings,
   SemanticColor,
+  ShapeElement,
   ShapeKind,
   ThemeId,
   isConnectorElement,
   isNoteElement,
+  isShapeElement,
 } from '../types/diagram';
 
 interface InspectorPanelProps {
   elements: DiagramElement[];
   selectedIds: string[];
+  mode: DiagramMode;
   themeId: ThemeId;
   settings: ProjectSettings;
   onUpdateElement: (id: string, patch: Partial<DiagramElement>) => void;
@@ -51,22 +57,24 @@ interface InspectorPanelProps {
   onToggleNotes: () => void;
   onToggleSlideFrame: () => void;
   onFocusElement: (id: string) => void;
+  onSaveShapeAsPreset?: (shape: ShapeElement) => void;
 }
 
-const SHAPE_KINDS: { value: ShapeKind; label: string }[] = [
-  { value: 'service', label: 'Service Box' },
-  { value: 'database', label: 'Database Cylinder' },
-  { value: 'queue', label: 'Event Queue' },
-  { value: 'cloud', label: 'External Cloud' },
-  { value: 'actor', label: 'User / Actor' },
-  { value: 'decision', label: 'Decision Diamond' },
-  { value: 'zone', label: 'VPC / Zone' },
-  { value: 'text', label: 'Text Heading' },
+const SHAPE_KIND_ORDER: ShapeKind[] = [
+  'service',
+  'database',
+  'queue',
+  'cloud',
+  'actor',
+  'decision',
+  'zone',
+  'text',
 ];
 
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   elements,
   selectedIds,
+  mode,
   themeId,
   settings,
   onUpdateElement,
@@ -82,9 +90,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onToggleNotes,
   onToggleSlideFrame,
   onFocusElement,
+  onSaveShapeAsPreset,
 }) => {
   const palette = PALETTES[themeId];
   const isDark = palette.isDark;
+  const modeDef = getModeDefinition(mode);
   const selectedSet = new Set(selectedIds);
   const selectedEls = elements.filter((e) => selectedSet.has(e.id));
   const single = selectedEls.length === 1 ? selectedEls[0] : null;
@@ -196,7 +206,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     key={c}
                     type="button"
                     onClick={() => onSetSelectedColor(c)}
-                    title={tok.label}
+                    title={modeDef.colorLabels[c]}
                     className="h-7 rounded-lg border flex items-center justify-center cursor-pointer hover:scale-105 transition"
                     style={{ backgroundColor: tok.fill, borderColor: tok.stroke }}
                   >
@@ -276,11 +286,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <>
               <div>
                 <label className="block text-[11px] font-semibold mb-1 opacity-75">
-                  Edge Label / Protocol
+                  Connector Label
                 </label>
                 <input
                   value={single.label ?? ''}
-                  placeholder="e.g. gRPC, Async, HTTPS"
+                  placeholder="e.g. Approved, Step 2, API"
                   onChange={(e) => onUpdateElement(single.id, { label: e.target.value })}
                   className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${inputCls}`}
                 />
@@ -354,9 +364,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   onChange={(e) => onConvertShape(e.target.value as ShapeKind)}
                   className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${inputCls}`}
                 >
-                  {SHAPE_KINDS.map((k) => (
-                    <option key={k.value} value={k.value}>
-                      {k.label}
+                  {SHAPE_KIND_ORDER.map((k) => (
+                    <option key={k} value={k}>
+                      {modeDef.tools[k].label}
                     </option>
                   ))}
                 </select>
@@ -367,6 +377,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                 </label>
                 <input
                   value={single.label}
+                  placeholder={modeDef.labelPlaceholder}
                   onChange={(e) => onUpdateElement(single.id, { label: e.target.value })}
                   className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${inputCls}`}
                 />
@@ -374,11 +385,11 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               {single.type !== 'zone' && (
                 <div>
                   <label className="block text-[11px] font-semibold mb-1 opacity-75">
-                    Subtitle / Tech Stack
+                    Subtitle / Detail
                   </label>
                   <input
                     value={single.sublabel ?? ''}
-                    placeholder="e.g. PostgreSQL 16, REST"
+                    placeholder="e.g. Owner, Dimensions, Stack"
                     onChange={(e) => onUpdateElement(single.id, { sublabel: e.target.value })}
                     className={`w-full px-2.5 py-1.5 rounded-lg border text-xs outline-none ${inputCls}`}
                   />
@@ -392,7 +403,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <input
                     value={single.badge ?? ''}
                     maxLength={10}
-                    placeholder="e.g. API, GO, EKS"
+                    placeholder="e.g. SALES, ROOM, API"
                     onChange={(e) => onUpdateElement(single.id, { badge: e.target.value })}
                     className={`w-full px-2.5 py-1.5 rounded-lg border text-xs uppercase outline-none ${inputCls}`}
                   />
@@ -415,7 +426,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                     key={c}
                     type="button"
                     onClick={() => onSetSelectedColor(c)}
-                    title={tok.label}
+                    title={modeDef.colorLabels[c]}
                     className={`h-7 rounded-lg border flex items-center justify-center cursor-pointer transition ${
                       active ? 'ring-2 ring-sky-500 scale-105' : 'hover:scale-105'
                     }`}
@@ -474,6 +485,16 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </button>
             </div>
           </div>
+
+          {isShapeElement(single) && single.type !== 'text' && onSaveShapeAsPreset && (
+            <button
+              type="button"
+              onClick={() => onSaveShapeAsPreset(single)}
+              className={`w-full flex items-center justify-center gap-1.5 py-2 rounded-lg border text-xs font-semibold cursor-pointer ${subtleBtn}`}
+            >
+              <BookmarkPlus className="w-3.5 h-3.5 text-sky-500" /> Save as Custom Box
+            </button>
+          )}
         </div>
       )}
 

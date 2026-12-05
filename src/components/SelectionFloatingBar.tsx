@@ -54,7 +54,7 @@ export const SelectionFloatingBar: React.FC<SelectionFloatingBarProps> = ({
 
   const barW = 290;
   const left = Math.max(12, Math.min(canvasSize.width - barW - 12, topCenter.x - barW / 2));
-  const top = Math.max(10, topCenter.y - 48);
+  const top = Math.max(10, topCenter.y - (38 + Math.max(16, 20 * viewport.zoom)));
 
   const palette = PALETTES[themeId];
   const isDark = palette.isDark;

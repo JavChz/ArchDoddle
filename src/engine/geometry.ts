@@ -25,15 +25,15 @@ export const DEFAULT_DIMENSIONS: Record<
   ShapeKind | 'note',
   { width: number; height: number; label: string; sublabel?: string; badge?: string }
 > = {
-  service: { width: 168, height: 84, label: 'Service', sublabel: 'REST / gRPC', badge: 'SVC' },
-  database: { width: 152, height: 88, label: 'Database', sublabel: 'PostgreSQL' },
-  queue: { width: 172, height: 74, label: 'Event Queue', sublabel: 'Kafka / SQS' },
-  cloud: { width: 174, height: 92, label: 'External Cloud', sublabel: 'SaaS / Third-Party' },
-  actor: { width: 146, height: 88, label: 'User / Actor', sublabel: 'Client Persona' },
+  service: { width: 168, height: 84, label: 'Block' },
+  database: { width: 152, height: 88, label: 'Repository' },
+  queue: { width: 172, height: 74, label: 'Flow / Stage' },
+  cloud: { width: 174, height: 92, label: 'External / Context' },
+  actor: { width: 146, height: 88, label: 'Stakeholder' },
   decision: { width: 152, height: 98, label: 'Decision?' },
-  zone: { width: 420, height: 280, label: 'VPC / Boundary Zone' },
-  text: { width: 220, height: 40, label: 'Architecture Heading' },
-  note: { width: 230, height: 110, label: 'Consultant Note' },
+  zone: { width: 420, height: 280, label: 'Area / Group' },
+  text: { width: 220, height: 40, label: 'Heading' },
+  note: { width: 230, height: 110, label: 'Note' },
 };
 
 export function screenToWorld(pt: Point, viewport: Viewport): Point {

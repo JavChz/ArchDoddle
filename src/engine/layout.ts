@@ -2,6 +2,7 @@ import {
   AlignKind,
   CardinalSide,
   ConnectorElement,
+  ConnectorRouteStyle,
   DiagramElement,
   DistributeAxis,
   NoteElement,
@@ -24,6 +25,8 @@ export function computeQuickFlowPlacement(
   existingElements: DiagramElement[],
   nextKind: ShapeKind = 'service',
   gridSize = 20,
+  prepopulate = false,
+  routeStyle: ConnectorRouteStyle = 'orthogonal',
 ): { node: ShapeElement; connector: ConnectorElement } {
   const dims = DEFAULT_DIMENSIONS[nextKind];
   const gap = 100;
@@ -79,9 +82,9 @@ export function computeQuickFlowPlacement(
     y,
     width: dims.width,
     height: dims.height,
-    label: dims.label,
-    sublabel: dims.sublabel,
-    badge: dims.badge,
+    label: prepopulate ? dims.label : '',
+    sublabel: prepopulate ? dims.sublabel : undefined,
+    badge: prepopulate ? dims.badge : undefined,
     color: source.color === 'external' ? 'primary' : source.color,
     borderStyle: 'solid',
     zIndex: maxZ + 1,
@@ -101,7 +104,7 @@ export function computeQuickFlowPlacement(
     endPoint: { x: x + dims.width / 2, y: y + dims.height / 2 },
     startBinding: { elementId: source.id, port: direction },
     endBinding: { elementId: nodeId, port: opposite[direction] },
-    routeStyle: 'orthogonal',
+    routeStyle,
     startArrow: 'none',
     endArrow: 'arrow',
     color: 'neutral',

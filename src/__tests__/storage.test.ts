@@ -4,11 +4,14 @@ import {
   deleteProject,
   duplicateProject,
   listProjects,
+  loadPrefs,
   loadProject,
   parseImportedProjects,
+  savePrefs,
   saveProject,
   serializeAllProjectsBackup,
   serializeProject,
+  validateProjectDocument,
 } from '../store/storage';
 
 describe('localStorage project store', () => {
@@ -19,13 +22,48 @@ describe('localStorage project store', () => {
   it('creates blank untitled projects by default without polluting storage', () => {
     const blank = createBlankProject();
     expect(blank.format).toBe('archdoddle');
-    expect(blank.name).toBe('Untitled Architecture');
+    expect(blank.name).toBe('Untitled Diagram');
+    expect(blank.mode).toBe('concepts');
     expect(blank.elements).toHaveLength(0);
     expect(listProjects()).toHaveLength(0);
   });
 
+  it('defaults blank projects to lastMode pref and respects explicit mode override', () => {
+    expect(loadPrefs().lastMode).toBe('concepts');
+    savePrefs({ lastMode: 'pipelines' });
+
+    const fromLastMode = createBlankProject();
+    expect(fromLastMode.mode).toBe('pipelines');
+
+    const explicitSpatial = createBlankProject('spatial', 'blueprint-navy');
+    expect(explicitSpatial.mode).toBe('spatial');
+    expect(explicitSpatial.themeId).toBe('blueprint-navy');
+  });
+
+  it('defaults missing mode in legacy saved documents to concepts for backward compatibility', () => {
+    const legacyRaw = {
+      format: 'archdoddle',
+      version: 1,
+      id: 'legacy-1',
+      name: 'Legacy Diagram',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      themeId: 'executive-slate',
+      settings: {
+        gridStyle: 'dots',
+        snapToGrid: true,
+        gridSize: 20,
+        showNotes: true,
+        showSlideFrame: false,
+      },
+      elements: [],
+    };
+    const migrated = validateProjectDocument(legacyRaw);
+    expect(migrated?.mode).toBe('concepts');
+  });
+
   it('saves, lists, loads, duplicates, and deletes multiple projects', () => {
-    const p1 = createBlankProject('executive-slate');
+    const p1 = createBlankProject('cs-engineer', 'executive-slate');
     p1.name = 'Payments Core';
     p1.elements.push({
       id: 's1',
@@ -40,7 +78,7 @@ describe('localStorage project store', () => {
       zIndex: 1,
     });
 
-    const p2 = createBlankProject('blueprint-navy');
+    const p2 = createBlankProject('pipelines', 'blueprint-navy');
     p2.name = 'Data Mesh';
 
     expect(saveProject(p1)).toEqual({ ok: true });
@@ -50,10 +88,12 @@ describe('localStorage project store', () => {
     expect(list).toHaveLength(2);
     expect(list.map((m) => m.name)).toContain('Payments Core');
     expect(list.map((m) => m.name)).toContain('Data Mesh');
+    expect(list.find((m) => m.id === p1.id)?.mode).toBe('cs-engineer');
 
     const loaded = loadProject(p1.id);
     expect(loaded?.elements).toHaveLength(1);
     expect(loaded?.themeId).toBe('executive-slate');
+    expect(loaded?.mode).toBe('cs-engineer');
 
     const copy = duplicateProject(p1.id);
     expect(copy).not.toBeNull();

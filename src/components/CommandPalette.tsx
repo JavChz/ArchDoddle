@@ -5,16 +5,21 @@ import {
   Eye,
   FilePlus2,
   FolderOpen,
+  LayoutGrid,
   LayoutTemplate,
   Maximize2,
+  MonitorDown,
   Palette,
   PlusSquare,
   Search,
   StickyNote,
 } from 'lucide-react';
+import { MODE_LIST, getModeDefinition } from '../modes/modes';
 import { THEME_LIST } from '../themes/palettes';
 import {
+  CustomBoxPreset,
   DiagramElement,
+  DiagramMode,
   ProjectMeta,
   ShapeKind,
   ThemeId,
@@ -33,6 +38,7 @@ interface CommandAction {
 
 interface CommandPaletteProps {
   open: boolean;
+  mode: DiagramMode;
   isDark: boolean;
   elements: DiagramElement[];
   savedProjects: ProjectMeta[];
@@ -42,16 +48,23 @@ interface CommandPaletteProps {
   onFocusElement: (id: string) => void;
   onOpenProject: (id: string) => void;
   onNewProject: () => void;
+  onSetMode?: (mode: DiagramMode) => void;
   onSetTheme: (themeId: ThemeId) => void;
   onToggleNotes: () => void;
   onToggleSlideFrame: () => void;
   onFitToContent: () => void;
   onOpenExport: () => void;
   onOpenProjectsDrawer: () => void;
+  canInstall?: boolean;
+  onInstallApp?: () => void;
+  customBoxes?: CustomBoxPreset[];
+  onInsertPreset?: (preset: CustomBoxPreset) => void;
+  onToggleBoxLibrary?: () => void;
 }
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
   open,
+  mode,
   isDark,
   elements,
   savedProjects,
@@ -61,12 +74,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   onFocusElement,
   onOpenProject,
   onNewProject,
+  onSetMode,
   onSetTheme,
   onToggleNotes,
   onToggleSlideFrame,
   onFitToContent,
   onOpenExport,
   onOpenProjectsDrawer,
+  canInstall,
+  onInstallApp,
+  customBoxes = [],
+  onInsertPreset,
+  onToggleBoxLibrary,
 }) => {
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
@@ -80,12 +99,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     }
   }, [open]);
 
+  const modeDef = getModeDefinition(mode);
+
   const actions = useMemo<CommandAction[]>(() => {
     const list: CommandAction[] = [
       {
         id: 'drop-service',
         category: 'Add Component',
-        label: 'Add Service Box at Center',
+        label: `Add ${modeDef.tools.service.label} at Center`,
         hint: 'Shift+S',
         icon: PlusSquare,
         run: () => onDropElement('service'),
@@ -93,7 +114,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'drop-database',
         category: 'Add Component',
-        label: 'Add Database Cylinder at Center',
+        label: `Add ${modeDef.tools.database.label} at Center`,
         hint: 'Shift+D',
         icon: PlusSquare,
         run: () => onDropElement('database'),
@@ -101,7 +122,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'drop-queue',
         category: 'Add Component',
-        label: 'Add Queue / Event Bus at Center',
+        label: `Add ${modeDef.tools.queue.label} at Center`,
         hint: 'Shift+Q',
         icon: PlusSquare,
         run: () => onDropElement('queue'),
@@ -109,7 +130,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'drop-cloud',
         category: 'Add Component',
-        label: 'Add External Cloud at Center',
+        label: `Add ${modeDef.tools.cloud.label} at Center`,
         hint: 'Shift+C',
         icon: PlusSquare,
         run: () => onDropElement('cloud'),
@@ -117,7 +138,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'drop-actor',
         category: 'Add Component',
-        label: 'Add User / Actor at Center',
+        label: `Add ${modeDef.tools.actor.label} at Center`,
         hint: 'Shift+U',
         icon: PlusSquare,
         run: () => onDropElement('actor'),
@@ -125,7 +146,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'drop-decision',
         category: 'Add Component',
-        label: 'Add Decision Gate at Center',
+        label: `Add ${modeDef.tools.decision.label} at Center`,
         hint: 'Shift+G',
         icon: PlusSquare,
         run: () => onDropElement('decision'),
@@ -133,7 +154,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'drop-zone',
         category: 'Add Component',
-        label: 'Add VPC / Boundary Zone at Center',
+        label: `Add ${modeDef.tools.zone.label} at Center`,
         hint: 'Shift+Z',
         icon: PlusSquare,
         run: () => onDropElement('zone'),
@@ -141,11 +162,23 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'drop-note',
         category: 'Add Component',
-        label: 'Add Consultant Note at Center',
+        label: 'Add Hideable Note at Center',
         hint: 'Shift+N',
         icon: StickyNote,
         run: () => onDropElement('note'),
       },
+      ...(onToggleBoxLibrary
+        ? [
+            {
+              id: 'toggle-box-library',
+              category: 'View',
+              label: 'Toggle Custom Box Library (Concepts, Pipelines, CS Engineer, Spatial)',
+              hint: 'L',
+              icon: LayoutGrid,
+              run: onToggleBoxLibrary,
+            },
+          ]
+        : []),
       {
         id: 'toggle-notes',
         category: 'View',
@@ -193,7 +226,43 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         icon: FolderOpen,
         run: onOpenProjectsDrawer,
       },
+      ...(canInstall && onInstallApp
+        ? [
+            {
+              id: 'install-pwa',
+              category: 'App',
+              label: 'Install ArchDoddle Locally (PWA)',
+              icon: MonitorDown,
+              run: onInstallApp,
+            },
+          ]
+        : []),
     ];
+
+    for (const box of customBoxes) {
+      if (!onInsertPreset) break;
+      list.push({
+        id: `preset-${box.id}`,
+        category: `Custom Box: ${box.category}`,
+        label: box.name,
+        hint: box.defaultBadge,
+        icon: LayoutGrid,
+        run: () => onInsertPreset(box),
+      });
+    }
+
+    if (onSetMode) {
+      for (const m of MODE_LIST) {
+        list.push({
+          id: `mode-${m.id}`,
+          category: 'Mode',
+          label: `Switch Mode: ${m.label}`,
+          hint: m.shortLabel,
+          icon: LayoutTemplate,
+          run: () => onSetMode(m.id),
+        });
+      }
+    }
 
     for (const t of THEME_LIST) {
       list.push({
@@ -234,15 +303,20 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
     return list;
   }, [
+    canInstall,
+    customBoxes,
     elements,
     onDropElement,
     onFitToContent,
     onFocusElement,
+    onInsertPreset,
+    onInstallApp,
     onNewProject,
     onOpenExport,
     onOpenProject,
     onOpenProjectsDrawer,
     onSetTheme,
+    onToggleBoxLibrary,
     onToggleNotes,
     onToggleSlideFrame,
     savedProjects,

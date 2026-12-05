@@ -1,11 +1,13 @@
 import {
   DiagramElement,
+  DiagramMode,
   GridStyle,
   ProjectDocument,
   ProjectMeta,
   ThemeId,
   isNoteElement,
 } from '../types/diagram';
+import { isValidDiagramMode } from '../modes/modes';
 
 const INDEX_KEY = 'archdoddle:projects:index';
 const PROJECT_PREFIX = 'archdoddle:project:';
@@ -13,6 +15,7 @@ const PREFS_KEY = 'archdoddle:prefs';
 
 export interface UserPrefs {
   themeId: ThemeId;
+  lastMode: DiagramMode;
   gridStyle: GridStyle;
   snapToGrid: boolean;
   gridSize: number;
@@ -20,6 +23,7 @@ export interface UserPrefs {
 
 const DEFAULT_PREFS: UserPrefs = {
   themeId: 'executive-slate',
+  lastMode: 'concepts',
   gridStyle: 'dots',
   snapToGrid: true,
   gridSize: 20,
@@ -55,6 +59,9 @@ export function loadPrefs(): UserPrefs {
         parsed.themeId && VALID_THEMES.has(parsed.themeId)
           ? parsed.themeId
           : DEFAULT_PREFS.themeId,
+      lastMode: isValidDiagramMode(parsed.lastMode)
+        ? parsed.lastMode
+        : DEFAULT_PREFS.lastMode,
       gridStyle:
         parsed.gridStyle === 'dots' ||
         parsed.gridStyle === 'blueprint' ||
@@ -82,14 +89,16 @@ export function savePrefs(prefs: Partial<UserPrefs>): void {
   }
 }
 
-export function createBlankProject(themeId?: ThemeId): ProjectDocument {
+export function createBlankProject(mode?: DiagramMode, themeId?: ThemeId): ProjectDocument {
   const prefs = loadPrefs();
   const now = new Date().toISOString();
+  const resolvedMode = isValidDiagramMode(mode) ? mode : prefs.lastMode;
   return {
     format: 'archdoddle',
     version: 1,
     id: crypto.randomUUID(),
-    name: 'Untitled Architecture',
+    name: 'Untitled Diagram',
+    mode: resolvedMode,
     createdAt: now,
     updatedAt: now,
     themeId: themeId ?? prefs.themeId,
@@ -109,6 +118,7 @@ export function toProjectMeta(doc: ProjectDocument): ProjectMeta {
   return {
     id: doc.id,
     name: doc.name,
+    mode: isValidDiagramMode(doc.mode) ? doc.mode : 'concepts',
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     elementCount: doc.elements.length,
@@ -121,11 +131,14 @@ export function listProjects(): ProjectMeta[] {
   try {
     const raw = localStorage.getItem(INDEX_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw) as ProjectMeta[];
+    const parsed = JSON.parse(raw) as Array<Partial<ProjectMeta> & Pick<ProjectMeta, 'id' | 'name' | 'createdAt' | 'updatedAt' | 'elementCount' | 'noteCount' | 'themeId'>>;
     if (!Array.isArray(parsed)) return [];
-    return [...parsed].sort(
-      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-    );
+    return [...parsed]
+      .map((meta) => ({
+        ...meta,
+        mode: isValidDiagramMode(meta.mode) ? meta.mode : ('concepts' as DiagramMode),
+      }))
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   } catch {
     return [];
   }
@@ -286,11 +299,14 @@ export function validateProjectDocument(raw: unknown): ProjectDocument | null {
       typeof rawSettings.showSlideFrame === 'boolean' ? rawSettings.showSlideFrame : false,
   };
 
+  const mode: DiagramMode = isValidDiagramMode(obj.mode) ? obj.mode : 'concepts';
+
   return {
     format: 'archdoddle',
     version: 1,
     id: typeof obj.id === 'string' && obj.id ? obj.id : crypto.randomUUID(),
     name: typeof obj.name === 'string' && obj.name.trim() ? obj.name.trim() : 'Imported Project',
+    mode,
     createdAt: typeof obj.createdAt === 'string' ? obj.createdAt : now,
     updatedAt: typeof obj.updatedAt === 'string' ? obj.updatedAt : now,
     themeId,

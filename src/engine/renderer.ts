@@ -254,10 +254,10 @@ function drawZone(
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Top-left header pill
-  if (!isEditing) {
+  // Top-left header pill (only render when label is non-empty)
+  const labelText = el.label.trim();
+  if (!isEditing && labelText.length > 0) {
     ctx.font = `600 12px ${FONT_FAMILY}`;
-    const labelText = el.label || 'Zone';
     const textW = ctx.measureText(labelText).width;
     const pillW = Math.min(el.width - 20, textW + 22);
     const pillH = 24;

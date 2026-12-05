@@ -1,27 +1,45 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Brain,
+  CheckCircle2,
+  Compass,
   Copy,
+  Cpu,
   Download,
   FilePlus2,
-  FolderOpen,
+  GitMerge,
+  MonitorDown,
   Pencil,
   Search,
   Sparkles,
   Trash2,
   Upload,
+  WifiOff,
   X,
 } from 'lucide-react';
+import { PwaInstallState } from '../hooks/usePwaInstall';
+import { MODE_LIST, getModeDefinition } from '../modes/modes';
 import { STARTER_TEMPLATES } from '../templates/starters';
 import { PALETTES } from '../themes/palettes';
-import { ProjectMeta } from '../types/diagram';
+import { DiagramMode, ProjectMeta } from '../types/diagram';
+import { BrandLogo } from './BrandLogo';
+
+const MODE_ICONS: Record<DiagramMode, React.ComponentType<{ className?: string }>> = {
+  concepts: Brain,
+  pipelines: GitMerge,
+  'cs-engineer': Cpu,
+  spatial: Compass,
+};
 
 interface ProjectDrawerProps {
   open: boolean;
   activeProjectId: string;
+  defaultMode: DiagramMode;
   savedProjects: ProjectMeta[];
   isDark: boolean;
+  pwa?: PwaInstallState;
   onClose: () => void;
-  onNewProject: () => void;
+  onNewProject: (mode?: DiagramMode) => void;
   onOpenProject: (id: string) => void;
   onOpenTemplate: (templateId: string) => void;
   onRenameProject: (id: string, name: string) => void;
@@ -48,8 +66,10 @@ function formatShortDate(iso: string): string {
 export const ProjectDrawer: React.FC<ProjectDrawerProps> = ({
   open,
   activeProjectId,
+  defaultMode,
   savedProjects,
   isDark,
+  pwa,
   onClose,
   onNewProject,
   onOpenProject,
@@ -62,10 +82,25 @@ export const ProjectDrawer: React.FC<ProjectDrawerProps> = ({
   onImportJsonFile,
 }) => {
   const [query, setQuery] = useState('');
+  const [selectedNewMode, setSelectedNewMode] = useState<DiagramMode>(defaultMode);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (open) {
+      setSelectedNewMode(defaultMode);
+    }
+  }, [defaultMode, open]);
+
+  const sortedTemplates = useMemo(() => {
+    return [...STARTER_TEMPLATES].sort((a, b) => {
+      if (a.mode === selectedNewMode && b.mode !== selectedNewMode) return -1;
+      if (b.mode === selectedNewMode && a.mode !== selectedNewMode) return 1;
+      return 0;
+    });
+  }, [selectedNewMode]);
 
   if (!open) return null;
 
@@ -99,14 +134,14 @@ export const ProjectDrawer: React.FC<ProjectDrawerProps> = ({
         className={`relative z-10 w-full max-w-md h-full border-r shadow-2xl flex flex-col ${surfaceCls}`}
       >
         <div className="px-4 py-3 border-b border-slate-300/20 flex items-center justify-between">
-          <div>
-            <h2 className="text-sm font-bold flex items-center gap-2">
-              <FolderOpen className="w-4 h-4 text-sky-500" />
-              Projects & Options
-            </h2>
-            <p className="text-[11px] opacity-65">
-              100% local browser storage · Switch, template, import or backup
-            </p>
+          <div className="flex items-center gap-2.5">
+            <BrandLogo className="w-7 h-7 shrink-0" />
+            <div>
+              <h2 className="text-sm font-bold">ArchDoddle Projects</h2>
+              <p className="text-[11px] opacity-65">
+                100% local browser storage · Switch, template, import or backup
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -117,17 +152,44 @@ export const ProjectDrawer: React.FC<ProjectDrawerProps> = ({
           </button>
         </div>
 
-        <div className="p-3 flex flex-col gap-2 border-b border-slate-300/20">
-          <button
-            type="button"
-            onClick={() => {
-              onNewProject();
-              onClose();
-            }}
-            className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-sm cursor-pointer"
-          >
-            <FilePlus2 className="w-4 h-4" /> New Blank Architecture Project
-          </button>
+        <div className="p-3 flex flex-col gap-2.5 border-b border-slate-300/20">
+          <div>
+            <div className="text-[10.5px] font-bold uppercase tracking-wider opacity-60 mb-1.5">
+              Choose Mode for New Project
+            </div>
+            <div className="grid grid-cols-2 gap-1.5 mb-2">
+              {MODE_LIST.map((m) => {
+                const Icon = MODE_ICONS[m.id];
+                const selected = m.id === selectedNewMode;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => setSelectedNewMode(m.id)}
+                    title={m.tagline}
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-left text-[11px] font-semibold transition cursor-pointer ${
+                      selected
+                        ? 'border-sky-500 bg-sky-500/15 text-sky-500'
+                        : cardCls
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">{m.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                onNewProject(selectedNewMode);
+                onClose();
+              }}
+              className="w-full flex items-center justify-center gap-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-sm cursor-pointer"
+            >
+              <FilePlus2 className="w-4 h-4" /> New {getModeDefinition(selectedNewMode).label} Project
+            </button>
+          </div>
 
           <div className="relative">
             <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 opacity-50" />
@@ -228,6 +290,15 @@ export const ProjectDrawer: React.FC<ProjectDrawerProps> = ({
                                 ACTIVE
                               </span>
                             )}
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[9px] font-semibold shrink-0 ${
+                                isDark
+                                  ? 'bg-slate-700 text-slate-300'
+                                  : 'bg-slate-200 text-slate-700'
+                              }`}
+                            >
+                              {getModeDefinition(proj.mode).shortLabel}
+                            </span>
                           </div>
                           <div className="text-[10.5px] opacity-65 mt-1">
                             {proj.elementCount} items · {proj.noteCount} notes ·{' '}
@@ -313,23 +384,95 @@ export const ProjectDrawer: React.FC<ProjectDrawerProps> = ({
               <Sparkles className="w-3.5 h-3.5 text-sky-500" /> Consulting Starter Templates
             </div>
             <div className="flex flex-col gap-2">
-              {STARTER_TEMPLATES.map((tpl) => (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => {
-                    onOpenTemplate(tpl.id);
-                    onClose();
-                  }}
-                  className={`w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${cardCls}`}
-                >
-                  <div className="text-xs font-semibold">{tpl.name}</div>
-                  <div className="text-[11px] opacity-65 mt-0.5">{tpl.subtitle}</div>
-                </button>
-              ))}
+              {sortedTemplates.map((tpl) => {
+                const tplMode = getModeDefinition(tpl.mode);
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => {
+                      onOpenTemplate(tpl.id);
+                      onClose();
+                    }}
+                    className={`w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${cardCls}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold">{tpl.name}</span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9.5px] font-semibold shrink-0 ${
+                          tpl.mode === selectedNewMode
+                            ? 'bg-sky-500/20 text-sky-500'
+                            : isDark
+                              ? 'bg-slate-700 text-slate-300'
+                              : 'bg-slate-200 text-slate-700'
+                        }`}
+                      >
+                        {tplMode.shortLabel}
+                      </span>
+                    </div>
+                    <div className="text-[11px] opacity-65 mt-0.5">{tpl.subtitle}</div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
+
+        {/* Local App (PWA) Status & Install Card */}
+        {pwa && (
+          <div className="px-3 pt-2.5 pb-2 border-t border-slate-300/20">
+            <div className={`rounded-xl border p-2.5 flex flex-col gap-2 ${cardCls}`}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold flex items-center gap-1.5">
+                  <MonitorDown className="w-3.5 h-3.5 text-sky-500" />
+                  Local App (PWA)
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold ${
+                    pwa.isOfflineReady
+                      ? isDark
+                        ? 'bg-emerald-950/70 text-emerald-300'
+                        : 'bg-emerald-50 text-emerald-700'
+                      : isDark
+                        ? 'bg-slate-700 text-slate-300'
+                        : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {pwa.isOfflineReady ? (
+                    <>
+                      <CheckCircle2 className="w-3 h-3" /> Offline Ready
+                    </>
+                  ) : (
+                    <>
+                      <WifiOff className="w-3 h-3" /> Local Storage
+                    </>
+                  )}
+                </span>
+              </div>
+
+              {pwa.isInstalled ? (
+                <div className="text-[11px] text-emerald-500 font-medium flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  Installed locally as a standalone desktop/mobile app.
+                </div>
+              ) : pwa.canPromptInstall ? (
+                <button
+                  type="button"
+                  onClick={() => void pwa.promptInstall()}
+                  className="w-full flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer"
+                >
+                  <MonitorDown className="w-3.5 h-3.5" /> Install ArchDoddle Locally
+                </button>
+              ) : (
+                <p className="text-[10.5px] opacity-70 leading-snug">
+                  {pwa.isIos
+                    ? 'In Safari, tap Share → "Add to Home Screen" to install offline.'
+                    : 'Use your browser address bar Install icon (or browser menu → Install ArchDoddle) for an offline desktop shortcut.'}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Import / Backup Footer */}
         <div className="p-3 border-t border-slate-300/20 grid grid-cols-2 gap-2">

@@ -101,6 +101,8 @@ export type ThemeId =
   | 'warm-consulting'
   | 'midnight-ops';
 
+export type DiagramMode = 'concepts' | 'pipelines' | 'cs-engineer' | 'spatial';
+
 export type GridStyle = 'dots' | 'blueprint' | 'none';
 
 export type ToolType = 'select' | 'hand' | 'eraser' | NodeKind | 'connector';
@@ -124,6 +126,7 @@ export interface ProjectDocument {
   version: 1;
   id: string;
   name: string;
+  mode: DiagramMode;
   createdAt: string;
   updatedAt: string;
   themeId: ThemeId;
@@ -134,6 +137,7 @@ export interface ProjectDocument {
 export interface ProjectMeta {
   id: string;
   name: string;
+  mode: DiagramMode;
   createdAt: string;
   updatedAt: string;
   elementCount: number;
@@ -153,6 +157,20 @@ export type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
 export type AlignKind = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom';
 
 export type DistributeAxis = 'horizontal' | 'vertical';
+
+export interface CustomBoxPreset {
+  id: string;
+  name: string;
+  category: string;
+  shapeKind: Exclude<ShapeKind, 'text'>;
+  color: SemanticColor;
+  borderStyle: BorderStyle;
+  width: number;
+  height: number;
+  defaultLabel: string;
+  defaultSublabel?: string;
+  defaultBadge?: string;
+}
 
 export function isShapeElement(el: DiagramElement): el is ShapeElement {
   return el.type !== 'connector' && el.type !== 'note';

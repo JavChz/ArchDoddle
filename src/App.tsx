@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BoxLibraryPanel } from './components/BoxLibraryPanel';
 import { CanvasViewport } from './components/CanvasViewport';
 import { CommandPalette } from './components/CommandPalette';
 import { ContextMenu, ContextMenuState } from './components/ContextMenu';
@@ -12,16 +13,21 @@ import { TopBar } from './components/TopBar';
 import { ZoomControls } from './components/ZoomControls';
 import { computeQuickFlowPlacement, sortElementsForTabOrder } from './engine/layout';
 import { downloadText, sanitizeFilename } from './exporters/pngExporter';
+import { getModeDefinition } from './modes/modes';
+import { serializeCustomBoxes } from './store/customBoxes';
 import {
   loadProject,
   serializeAllProjectsBackup,
   serializeProject,
 } from './store/storage';
+import { useCustomBoxes } from './store/useCustomBoxes';
 import { useDiagramStore } from './store/useDiagramStore';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import { PALETTES } from './themes/palettes';
 import {
   CardinalSide,
   NodeKind,
+  ShapeElement,
   ShapeKind,
   isBoundedElement,
   isConnectorElement,
@@ -52,7 +58,11 @@ const CONVERT_HOTKEYS: Record<string, ShapeKind> = {
 
 export function App() {
   const store = useDiagramStore();
+  const customBoxes = useCustomBoxes();
+  const pwa = usePwaInstall();
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [boxLibraryOpen, setBoxLibraryOpen] = useState(false);
+  const [draftPresetFromShape, setDraftPresetFromShape] = useState<ShapeElement | null>(null);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -71,12 +81,15 @@ export function App() {
     if (!source || !isShapeElement(source) || source.type === 'zone' || source.type === 'text') {
       return;
     }
+    const modeDef = getModeDefinition(cur.doc.mode);
     const { node, connector } = computeQuickFlowPlacement(
       source,
       side,
       cur.doc.elements,
       'service',
       cur.doc.settings.snapToGrid ? cur.doc.settings.gridSize : 1,
+      false,
+      modeDef.defaultRouteStyle,
     );
     cur.commitElements((prev) => [...prev, node, connector]);
     cur.setSelectedIds([node.id]);
@@ -331,6 +344,9 @@ export function App() {
       } else if (keyLower === 'i') {
         e.preventDefault();
         setInspectorOpen((v) => !v);
+      } else if (keyLower === 'l') {
+        e.preventDefault();
+        setBoxLibraryOpen((v) => !v);
       } else if (e.key === '[') {
         cur.reorderLayer('backward');
       } else if (e.key === ']') {
@@ -376,6 +392,18 @@ export function App() {
     downloadText(json, 'archdoddle-workspace-backup.json', 'application/json;charset=utf-8');
   }, [store.doc]);
 
+  const handleInstallApp = useCallback(async () => {
+    const outcome = await pwa.promptInstall();
+    if (outcome === 'accepted') {
+      store.pushToast('ArchDoddle installed locally!', 'success');
+    }
+  }, [pwa, store]);
+
+  const handleSaveShapeAsPreset = useCallback((shape: ShapeElement) => {
+    setDraftPresetFromShape(shape);
+    setBoxLibraryOpen(true);
+  }, []);
+
   return (
     <div
       className="w-full h-full flex flex-col overflow-hidden"
@@ -383,6 +411,7 @@ export function App() {
     >
       <TopBar
         projectName={store.doc.name}
+        mode={store.doc.mode}
         saveStatus={store.saveStatus}
         savedCount={store.savedProjects.length}
         themeId={store.doc.themeId}
@@ -392,7 +421,13 @@ export function App() {
         inspectorOpen={inspectorOpen}
         canUndo={store.canUndo}
         canRedo={store.canRedo}
+        canInstall={pwa.canPromptInstall}
+        isInstalled={pwa.isInstalled}
+        onInstallApp={() => {
+          void handleInstallApp();
+        }}
         onRenameProject={store.renameActiveProject}
+        onSetMode={store.setMode}
         onOpenProjectDrawer={() => setProjectsOpen(true)}
         onUndo={store.undo}
         onRedo={store.redo}
@@ -407,7 +442,58 @@ export function App() {
       />
 
       <div className="relative flex-1 flex overflow-hidden">
-        <ToolRail activeTool={store.tool} isDark={isDark} onSelectTool={store.setTool} />
+        <ToolRail
+          activeTool={store.tool}
+          mode={store.doc.mode}
+          isDark={isDark}
+          boxLibraryOpen={boxLibraryOpen}
+          onSelectTool={store.setTool}
+          onToggleBoxLibrary={() => setBoxLibraryOpen((v) => !v)}
+        />
+
+        <BoxLibraryPanel
+          open={boxLibraryOpen}
+          mode={store.doc.mode}
+          boxes={customBoxes.boxes}
+          categories={customBoxes.categories}
+          themeId={store.doc.themeId}
+          draftFromShape={draftPresetFromShape}
+          onClearDraftFromShape={() => setDraftPresetFromShape(null)}
+          onClose={() => setBoxLibraryOpen(false)}
+          onInsertPreset={(preset) => {
+            store.createNodeFromPreset(preset);
+          }}
+          onAddBox={(input) => {
+            const created = customBoxes.addBox(input);
+            store.pushToast(`Saved custom box "${created.name}"`, 'success');
+            return created;
+          }}
+          onUpdateBox={customBoxes.updateBox}
+          onDeleteBox={(id) => {
+            customBoxes.deleteBox(id);
+            store.pushToast('Removed custom box', 'info');
+          }}
+          onResetDefaults={() => {
+            customBoxes.resetDefaults();
+            store.pushToast('Restored default custom box packs', 'info');
+          }}
+          onExportBoxes={() => {
+            downloadText(
+              serializeCustomBoxes(customBoxes.boxes),
+              'archdoddle-custom-boxes.json',
+              'application/json;charset=utf-8',
+            );
+            store.pushToast('Exported custom box library JSON', 'success');
+          }}
+          onImportBoxes={(raw) => {
+            const res = customBoxes.importBoxesJson(raw);
+            if (res.ok) {
+              store.pushToast(`Imported ${res.count} custom box(es)`, 'success');
+            } else {
+              store.pushToast(res.error, 'error');
+            }
+          }}
+        />
 
         <div className="relative flex-1 h-full flex overflow-hidden">
           <CanvasViewport
@@ -439,6 +525,12 @@ export function App() {
             onOpenContextMenu={setContextMenu}
             onImportJsonFile={(raw) => {
               store.importJsonString(raw);
+            }}
+            onDropPreset={(presetId, worldPt) => {
+              const found = customBoxes.boxes.find((b) => b.id === presetId);
+              if (found) {
+                store.createNodeFromPreset(found, worldPt);
+              }
             }}
           />
 
@@ -473,6 +565,7 @@ export function App() {
           <InspectorPanel
             elements={store.doc.elements}
             selectedIds={store.selectedIds}
+            mode={store.doc.mode}
             themeId={store.doc.themeId}
             settings={store.doc.settings}
             onUpdateElement={(id, patch) => store.updateElements([id], patch)}
@@ -488,12 +581,14 @@ export function App() {
             onToggleNotes={store.toggleNotesVisibility}
             onToggleSlideFrame={store.toggleSlideFrame}
             onFocusElement={store.focusElement}
+            onSaveShapeAsPreset={handleSaveShapeAsPreset}
           />
         )}
       </div>
 
       <ContextMenu
         state={contextMenu}
+        mode={store.doc.mode}
         isDark={isDark}
         showNotes={store.doc.settings.showNotes}
         canConvertShape={canConvertContextTarget}
@@ -511,13 +606,21 @@ export function App() {
         onFitToScreen={store.fitToContent}
         onToggleNotes={store.toggleNotesVisibility}
         onOpenExport={() => setExportOpen(true)}
+        onSaveAsCustomBox={(targetId) => {
+          const found = store.doc.elements.find((e) => e.id === targetId);
+          if (found && isShapeElement(found) && found.type !== 'text') {
+            handleSaveShapeAsPreset(found);
+          }
+        }}
       />
 
       <ProjectDrawer
         open={projectsOpen}
         activeProjectId={store.doc.id}
+        defaultMode={store.doc.mode}
         savedProjects={store.savedProjects}
         isDark={isDark}
+        pwa={pwa}
         onClose={() => setProjectsOpen(false)}
         onNewProject={store.newProject}
         onOpenProject={store.openProject}
@@ -552,6 +655,7 @@ export function App() {
 
       <CommandPalette
         open={paletteOpen}
+        mode={store.doc.mode}
         isDark={isDark}
         elements={store.doc.elements}
         savedProjects={store.savedProjects}
@@ -560,13 +664,21 @@ export function App() {
         onDropElement={(kind) => store.dropElementAtFocalPoint(kind)}
         onFocusElement={store.focusElement}
         onOpenProject={store.openProject}
-        onNewProject={store.newProject}
+        onNewProject={() => store.newProject()}
+        onSetMode={store.setMode}
         onSetTheme={store.setTheme}
         onToggleNotes={store.toggleNotesVisibility}
         onToggleSlideFrame={store.toggleSlideFrame}
         onFitToContent={store.fitToContent}
         onOpenExport={() => setExportOpen(true)}
         onOpenProjectsDrawer={() => setProjectsOpen(true)}
+        canInstall={pwa.canPromptInstall && !pwa.isInstalled}
+        onInstallApp={() => {
+          void handleInstallApp();
+        }}
+        customBoxes={customBoxes.boxes}
+        onInsertPreset={(preset) => store.createNodeFromPreset(preset)}
+        onToggleBoxLibrary={() => setBoxLibraryOpen((v) => !v)}
       />
 
       <ShortcutsModal
